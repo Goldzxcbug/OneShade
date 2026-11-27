@@ -310,6 +310,8 @@ public final class DualShadeHook extends XposedModule {
         private final View notificationView;
         private final View content;
         private final View stack;
+        private View lastSimpleHeader;
+        private View lastQsPanelView;
         private View duplicateIcons;
         private View duplicateFakeStatus;
         private View duplicateFakeIcons;
@@ -451,13 +453,28 @@ public final class DualShadeHook extends XposedModule {
                     qs.setTranslationX(0f);
                 }
             }
-            if (qs != null && qsContainer == null) {
+            if (qs != lastQsPanelView) {
+                lastQsPanelView = qs;
+                qsContainer = null;
+                duplicateQsClock = null;
+                duplicateQsDate = null;
+                originalQsChildTranslations.clear();
+            }
+            if (qs != null && (qsContainer == null || !qsContainer.isAttachedToWindow())) {
                 qsContainer = findView(qs, "qs_container_area_layout");
             }
             // Place notifications and QS body as a symmetrically centered dual-column pair,
             // leaving the top-right status bar and its native transition completely untouched.
             float pagerWidth = pagerView.getWidth();
             View simpleHeader = findView(notificationView, "simple_qs_footer");
+            if (simpleHeader != lastSimpleHeader) {
+                lastSimpleHeader = simpleHeader;
+                duplicateIcons = null;
+                duplicateFakeStatus = null;
+                duplicateFakeIcons = null;
+                duplicateFakeClock = null;
+                duplicateFakeDynamic = null;
+            }
             View qsColumn = findView(qs, "personal_tiles_container");
             if (pagerWidth > 0f && qsColumn != null && qsColumn.getWidth() > 0) {
                 float notifWidth = simpleHeader != null && simpleHeader.getWidth() > 0
@@ -517,13 +534,13 @@ public final class DualShadeHook extends XposedModule {
             if (duplicateFakeDynamic != null) duplicateFakeDynamic.setAlpha(0f);
             // Hide duplicate clock & date on the right QS header; keep them on the left notification header.
             if (qs != null) {
-                if (duplicateQsClock == null) {
+                if (duplicateQsClock == null || !duplicateQsClock.isAttachedToWindow()) {
                     duplicateQsClock = findView(qs, "oplus_qs_clock");
                     if (duplicateQsClock != null) {
                         originalQsClockAlpha = duplicateQsClock.getAlpha();
                     }
                 }
-                if (duplicateQsDate == null) {
+                if (duplicateQsDate == null || !duplicateQsDate.isAttachedToWindow()) {
                     duplicateQsDate = findView(qs, "oplus_qs_date");
                     if (duplicateQsDate != null) {
                         originalQsDateAlpha = duplicateQsDate.getAlpha();
